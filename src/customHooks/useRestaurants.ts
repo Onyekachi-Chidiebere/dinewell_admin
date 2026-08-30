@@ -14,6 +14,10 @@ export interface Restaurant {
   phone: string;
   dateCreated: string;
   dateApproved?: string | null;
+  pointsBlocked?: boolean;
+  paymentFailed?: boolean;
+  hasCard?: boolean;
+  flags?: string[];
 }
 
 export interface RestaurantStatistics {
@@ -21,6 +25,9 @@ export interface RestaurantStatistics {
   active: number;
   pending: number;
   disabled: number;
+  over_limit?: number;
+  no_card?: number;
+  payment_failed?: number;
 }
 
 export interface RestaurantPagination {

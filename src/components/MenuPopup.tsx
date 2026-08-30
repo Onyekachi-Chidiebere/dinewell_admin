@@ -8,6 +8,8 @@ import customersIcon from '../assets/svg/customersicon.svg';
 import customersActiveIcon from '../assets/svg/customersactiveicon.svg';
 import pointsRecordsIcon from '../assets/svg/pointsrecordsicon.svg';
 import restaurantsActiveIcon from '../assets/svg/restaurantsactiveicon.svg';
+import pointsConfigIcon from '../assets/svg/pointsconfigicon.svg';
+import pointsConfigActiveIcon from '../assets/svg/pointsconfigactiveicon.svg';
 import pointsRecordsActiveIcon from '../assets/svg/pointsrecordsactiveicon.svg';
 import supportIcon from '../assets/svg/supporticon.svg';
 import settingsIcon from '../assets/svg/settingsicon.svg';
@@ -19,6 +21,8 @@ const menuItems = [
   { key: 'restaurants', name: 'Restaurants', icon: restaurantsIcon, activeIcon: restaurantsActiveIcon },
   { key: 'customers', name: 'Customers', icon: customersIcon, activeIcon: customersActiveIcon },
   { key: 'point-records', name: 'Points Records', icon: pointsRecordsIcon, activeIcon: pointsRecordsActiveIcon },
+  { key: 'payments', name: 'Payments', icon: pointsConfigIcon, activeIcon: pointsConfigActiveIcon },
+  { key: 'points-configuration', name: 'Points Configuration', icon: pointsConfigIcon, activeIcon: pointsConfigActiveIcon },
   { key: 'support', name: 'Support', icon: supportIcon, activeIcon: supportActiveIcon },
   { key: 'settings', name: 'Settings', icon: settingsIcon, activeIcon: settingsActiveIcon },
 ];

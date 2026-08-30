@@ -173,15 +173,21 @@ const Restaurants = () => {
         { key: 'active', label: 'Active Restaurants', count: data.statistics.active },
         { key: 'pending', label: 'Pending Restaurants', count: data.statistics.pending },
         { key: 'disabled', label: 'Disabled Restaurants', count: data.statistics.disabled },
+        { key: 'over_limit', label: 'Over Limit', count: data.statistics.over_limit || 0 },
+        { key: 'no_card', label: 'No Card', count: data.statistics.no_card || 0 },
+        { key: 'payment_failed', label: 'Payment Failed', count: data.statistics.payment_failed || 0 },
     ] : [
         { key: 'all', label: 'All Restaurants', count: 0 },
         { key: 'active', label: 'Active Restaurants', count: 0 },
         { key: 'pending', label: 'Pending Restaurants', count: 0 },
         { key: 'disabled', label: 'Disabled Restaurants', count: 0 },
+        { key: 'over_limit', label: 'Over Limit', count: 0 },
+        { key: 'no_card', label: 'No Card', count: 0 },
+        { key: 'payment_failed', label: 'Payment Failed', count: 0 },
     ];
 
     const tableTitle = analytics.find((item) => item.key === statusFilter)?.label ;
-    const headers = ['S/N', 'RESTAURANT NAME', 'RESTAURANT ID', 'LOCATION', 'TIER', 'STATUS', 'ACTIONS'];
+    const headers = ['S/N', 'RESTAURANT NAME', 'RESTAURANT ID', 'LOCATION', 'STATUS', 'FLAGS', 'ACTIONS'];
 
     const pageOffset = ((data?.pagination.currentPage || currentPage) - 1) * (data?.pagination.itemsPerPage || resultsPerPage);
 
@@ -190,14 +196,49 @@ const Restaurants = () => {
         'RESTAURANT NAME': restaurant.name,
         'RESTAURANT ID': restaurant.id.toString(),
         'LOCATION': restaurant.location,
-        'TIER': 'Basic',
         'STATUS': restaurant.status.toUpperCase(),
+        'FLAGS': (restaurant.flags || []).join(', ') || '—',
         'EMAIL': restaurant.email,
         'PHONE': restaurant.phone,
         'DATE CREATED': formatDisplayDate(restaurant.dateCreated),
+        'POINTS BLOCKED': restaurant.pointsBlocked ? 'Yes' : 'No',
+        'PAYMENT FAILED': restaurant.paymentFailed ? 'Yes' : 'No',
+        'HAS CARD': restaurant.hasCard ? 'Yes' : 'No',
     })) : [];
 
     const renderCell = (header: string, value: any, row: Record<string, any>) => {
+        if (header === 'FLAGS') {
+            if (!value || value === '—') return '—';
+            const flags = String(value).split(', ').filter(Boolean);
+            return (
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
+                    {flags.map((flag) => (
+                        <span
+                            key={flag}
+                            style={{
+                                fontSize: '10px',
+                                fontWeight: 700,
+                                padding: '2px 8px',
+                                borderRadius: '10px',
+                                textTransform: 'uppercase',
+                                background:
+                                    flag === 'over_limit'
+                                        ? 'rgba(239, 68, 68, 0.12)'
+                                        : flag === 'payment_failed'
+                                            ? 'rgba(239, 68, 68, 0.12)'
+                                            : 'rgba(130, 141, 169, 0.15)',
+                                color:
+                                    flag === 'over_limit' || flag === 'payment_failed'
+                                        ? '#EF4444'
+                                        : '#828DA9',
+                            }}
+                        >
+                            {flag.replace('_', ' ')}
+                        </span>
+                    ))}
+                </div>
+            );
+        }
         if (header === 'STATUS') {
             const normalized =
                 value === 'DISABLED' ? 'SUSPENDED' : value;
@@ -271,6 +312,12 @@ const Restaurants = () => {
                                 <DetailRow label="EMAIL" value={selectedRestaurantDetails.details.email} />
                                 <DetailRow label="PHONE NUMBER" value={selectedRestaurantDetails.details.phone} />
                                 <DetailRow label="WEBSITE" value={selectedRestaurantDetails.details.website} />
+                            </ModalCard>
+                            <ModalCard title="BILLING FLAGS">
+                                <DetailRow label="POINTS BLOCKED" value={selectedRestaurant?.['POINTS BLOCKED'] || 'No'} />
+                                <DetailRow label="PAYMENT FAILED" value={selectedRestaurant?.['PAYMENT FAILED'] || 'No'} />
+                                <DetailRow label="HAS CARD" value={selectedRestaurant?.['HAS CARD'] || 'No'} />
+                                <DetailRow label="FLAGS" value={selectedRestaurant?.FLAGS || '—'} />
                             </ModalCard>
                         </>
                     ) : (
