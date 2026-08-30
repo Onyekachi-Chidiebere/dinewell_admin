@@ -10,6 +10,7 @@ interface MenuItem {
 
 const menuItems: MenuItem[] = [
     { key: 'settings', label: 'Profile', },
+    { key: 'points-configuration', label: 'Points Configuration', },
     { key: 'security', label: 'Change Password', },
     { key: 'permissions', label: 'Roles and Permissions', },
     { key: 'users', label: 'Users', },

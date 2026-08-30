@@ -1,22 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useTitle } from "@/context/TitleContext";
 import { usePlatformSettings } from "@/customHooks/usePlatformSettings";
 import { LoadingOverlay } from "@mantine/core";
 
 const PointsConfiguration = () => {
-  const { setTitle } = useTitle();
   const { settings, loading, saving, error, save, refresh } = usePlatformSettings();
 
   const [customerEarnRate, setCustomerEarnRate] = useState("");
   const [customerRedeemRate, setCustomerRedeemRate] = useState("");
   const [merchantBillingRate, setMerchantBillingRate] = useState("");
   const [debtLimitUsd, setDebtLimitUsd] = useState("");
-
-  useEffect(() => {
-    setTitle("Points Configuration");
-  }, [setTitle]);
 
   useEffect(() => {
     if (!settings) return;
@@ -58,7 +52,7 @@ const PointsConfiguration = () => {
 
   if (loading && !settings) {
     return (
-      <div style={{ padding: "0 32px", position: "relative", minHeight: "400px" }}>
+      <div style={{ position: "relative", minHeight: "400px" }}>
         <LoadingOverlay visible={true} />
       </div>
     );
@@ -66,36 +60,33 @@ const PointsConfiguration = () => {
 
   if (error && !settings) {
     return (
-      <div style={{ padding: "0 32px" }}>
-        <div style={{ textAlign: "center", padding: "40px", color: "#EF4444" }}>
-          Error: {error}
-          <div style={{ marginTop: "16px" }}>
-            <button
-              type="button"
-              onClick={refresh}
-              style={{
-                background: "#5D47C1",
-                color: "#fff",
-                border: "none",
-                borderRadius: "24px",
-                padding: "8px 16px",
-                cursor: "pointer",
-              }}
-            >
-              Retry
-            </button>
-          </div>
+      <div style={{ textAlign: "center", padding: "40px", color: "#EF4444" }}>
+        Error: {error}
+        <div style={{ marginTop: "16px" }}>
+          <button
+            type="button"
+            onClick={refresh}
+            style={{
+              background: "#5D47C1",
+              color: "#fff",
+              border: "none",
+              borderRadius: "24px",
+              padding: "8px 16px",
+              cursor: "pointer",
+            }}
+          >
+            Retry
+          </button>
         </div>
       </div>
     );
   }
 
   return (
-    <div style={{ padding: "0 32px 40px" }}>
+    <div style={{ paddingBottom: "40px" }}>
       <div
         style={{
           maxWidth: "720px",
-          margin: "0 auto",
           border: "1px solid #EBEEFF",
           borderRadius: "16px",
           background: "#fff",

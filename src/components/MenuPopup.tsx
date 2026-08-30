@@ -22,7 +22,6 @@ const menuItems = [
   { key: 'customers', name: 'Customers', icon: customersIcon, activeIcon: customersActiveIcon },
   { key: 'point-records', name: 'Points Records', icon: pointsRecordsIcon, activeIcon: pointsRecordsActiveIcon },
   { key: 'payments', name: 'Payments', icon: pointsConfigIcon, activeIcon: pointsConfigActiveIcon },
-  { key: 'points-configuration', name: 'Points Configuration', icon: pointsConfigIcon, activeIcon: pointsConfigActiveIcon },
   { key: 'support', name: 'Support', icon: supportIcon, activeIcon: supportActiveIcon },
   { key: 'settings', name: 'Settings', icon: settingsIcon, activeIcon: settingsActiveIcon },
 ];
