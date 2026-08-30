@@ -5,7 +5,7 @@ import { useTitle } from "@/context/TitleContext";
 import { useRestaurants } from "@/customHooks/useRestaurants";
 import Table from "@/components/Table";
 import { Avatar, LoadingOverlay } from '@mantine/core';
-import Modal from '@/components/Modal';
+import Modal, { ModalAction } from '@/components/Modal';
 import ModalBreadCrumb from '@/components/ModalBreadCrumb';
 import ModalCard, { DetailRow } from '@/components/ModalCard';
 import UsersTab from '@/components/UsersTab';
@@ -69,8 +69,21 @@ const StatusIndicator: React.FC<{ status: 'ACTIVE' | 'PENDING' | 'SUSPENDED' }> 
 
 const Restaurants = () => {
     const { setTitle, setAction, setActionText } = useTitle();
-    const { data, loading, error, fetchRestaurants, getRestaurantDetails, detailsLoading, detailsError } = useRestaurants();
-    const [activeAnalyticsKey, setActiveAnalyticsKey] = useState('all');
+    const {
+        data,
+        loading,
+        error,
+        fetchRestaurants,
+        getRestaurantDetails,
+        approveRestaurant,
+        disableRestaurant,
+        approvingId,
+        disablingId,
+        detailsLoading,
+        detailsError,
+        statusFilter,
+        setStatusFilter,
+    } = useRestaurants();
     const [currentPage, setCurrentPage] = useState(1);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [selectedRestaurant, setSelectedRestaurant] = useState<Record<string, any> | null>(null);
@@ -95,6 +108,65 @@ const Restaurants = () => {
         }
     };
 
+    const selectedRestaurantId = parseInt(selectedRestaurant?.['RESTAURANT ID'] || '', 10);
+    const selectedStatus = selectedRestaurant?.['STATUS'] as string | undefined;
+    const isActionLoading =
+        !!selectedRestaurantId &&
+        (approvingId === selectedRestaurantId || disablingId === selectedRestaurantId);
+
+    const modalStatus =
+        selectedStatus === 'DISABLED'
+            ? 'SUSPENDED'
+            : (selectedStatus as 'ACTIVE' | 'PENDING' | 'SUSPENDED' | undefined) || 'PENDING';
+
+    const restaurantActions: ModalAction[] = [];
+
+    if (selectedStatus === 'PENDING' || selectedStatus === 'DISABLED') {
+        restaurantActions.push({
+            id: 'approve',
+            label:
+                selectedStatus === 'DISABLED'
+                    ? isActionLoading && approvingId === selectedRestaurantId
+                        ? 'Reactivating...'
+                        : 'Reactivate restaurant'
+                    : isActionLoading && approvingId === selectedRestaurantId
+                        ? 'Approving...'
+                        : 'Approve restaurant',
+            tone: 'success',
+            disabled: isActionLoading,
+            onClick: async () => {
+                if (!selectedRestaurantId) return;
+                const ok = await approveRestaurant(selectedRestaurantId);
+                if (ok) {
+                    setSelectedRestaurant((prev) =>
+                        prev ? { ...prev, STATUS: 'ACTIVE' } : prev
+                    );
+                }
+            },
+        });
+    }
+
+    if (selectedStatus === 'PENDING' || selectedStatus === 'ACTIVE') {
+        restaurantActions.push({
+            id: 'disable',
+            label:
+                isActionLoading && disablingId === selectedRestaurantId
+                    ? 'Disabling...'
+                    : 'Disable restaurant',
+            tone: 'danger',
+            disabled: isActionLoading,
+            onClick: async () => {
+                if (!selectedRestaurantId) return;
+                const ok = await disableRestaurant(selectedRestaurantId);
+                if (ok) {
+                    setSelectedRestaurant((prev) =>
+                        prev ? { ...prev, STATUS: 'DISABLED' } : prev
+                    );
+                }
+            },
+        });
+    }
+
     const analytics = data ? [
         { key: 'all', label: 'All Restaurants', count: data.statistics.all },
         { key: 'pending', label: 'Pending Restaurants', count: data.statistics.pending },
@@ -105,7 +177,7 @@ const Restaurants = () => {
         { key: 'disabled', label: 'Disabled Restaurants', count: 0 },
     ];
 
-    const tableTitle = analytics.find((item) => item.key === activeAnalyticsKey)?.label ;
+    const tableTitle = analytics.find((item) => item.key === statusFilter)?.label ;
     const headers = ['S/N', 'RESTAURANT NAME', 'RESTAURANT ID', 'LOCATION', 'TIER', 'STATUS', 'ACTIONS'];
 
     // Transform API data to table format
@@ -125,7 +197,9 @@ const Restaurants = () => {
 
     const renderCell = (header: string, value: any, row: Record<string, any>) => {
         if (header === 'STATUS') {
-            return <StatusIndicator status={value as 'ACTIVE' | 'PENDING' | 'SUSPENDED'} />;
+            const normalized =
+                value === 'DISABLED' ? 'SUSPENDED' : value;
+            return <StatusIndicator status={normalized as 'ACTIVE' | 'PENDING' | 'SUSPENDED'} />;
         }
         if (header === 'ACTIONS') {
             return (
@@ -297,9 +371,10 @@ const Restaurants = () => {
             <Modal
                 isOpen={isModalOpen}
                 onClose={() => setIsModalOpen(false)}
+                actions={restaurantActions}
                 data={{
                     title: selectedRestaurant?.['RESTAURANT NAME'],
-                    status: selectedRestaurant?.['STATUS'],
+                    status: modalStatus,
                     tabs
                 }}
             />
@@ -310,8 +385,11 @@ const Restaurants = () => {
                 headers={headers}
                 data={tableData}
                 renderCell={renderCell}
-                activeAnalyticsKey={activeAnalyticsKey}
-                onAnalyticsItemClick={setActiveAnalyticsKey}
+                activeAnalyticsKey={statusFilter}
+                onAnalyticsItemClick={(key) => {
+                    setStatusFilter(key);
+                    setCurrentPage(1);
+                }}
                 pagination={{
                     small: false,
                     currentPage: data?.pagination.currentPage || currentPage,
@@ -320,7 +398,7 @@ const Restaurants = () => {
                     resultsPerPage: data?.pagination.itemsPerPage || resultsPerPage,
                     onPageChange: async (page: number) => {
                         setCurrentPage(page);
-                        await fetchRestaurants(page, resultsPerPage);
+                        await fetchRestaurants(page, resultsPerPage, statusFilter);
                     },
                 }}
             />

@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev --turbopack",
+    "deploy": "railway variables set $(cat .env.production | xargs) && railway up",
     "build": "next build",
     "start": "next start",
     "lint": "next lint"
@@ -14,7 +15,7 @@
     "@mantine/hooks": "^8.2.4",
     "@types/recharts": "^2.0.1",
     "axios": "^1.12.2",
-    "next": "15.3.3",
+    "next": "^15.3.8",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-is": "^19.1.1",

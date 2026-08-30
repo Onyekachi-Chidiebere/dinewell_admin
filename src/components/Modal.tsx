@@ -1,11 +1,18 @@
 'use client';
 
 import React from 'react';
-import { Modal, Tabs, Badge, Box, Text, UnstyledButton, Group, Avatar } from '@mantine/core';
+import { Modal, Tabs, Badge, Box, Text, UnstyledButton, Group, Menu } from '@mantine/core';
 import DotsIcon from '@/assets/svg/DotsIcon';
 import XIcon from '@/assets/svg/XIcon';
 
-// This should match the structure of your restaurant data
+export interface ModalAction {
+  id: string;
+  label: string;
+  onClick: () => void | Promise<void>;
+  disabled?: boolean;
+  tone?: 'default' | 'success' | 'danger';
+}
+
 interface ModalData {
   title: string;
   status: 'ACTIVE' | 'PENDING' | 'SUSPENDED';
@@ -13,13 +20,13 @@ interface ModalData {
     name: string;
     content: React.ReactNode;
   }[];
-  // Optional: URL to the restaurant logo
 }
 
 interface ModalProps {
   isOpen: boolean;
   onClose: () => void;
   data: ModalData | null;
+  actions?: ModalAction[];
 }
 
 const StatusIndicator: React.FC<{ status: 'ACTIVE' | 'PENDING' | 'SUSPENDED' }> = ({ status }) => {
@@ -54,11 +61,10 @@ const StatusIndicator: React.FC<{ status: 'ACTIVE' | 'PENDING' | 'SUSPENDED' }> 
   );
 };
 
-
-
-const ModalComponent: React.FC<ModalProps> = ({ isOpen, onClose, data }) => {
+const ModalComponent: React.FC<ModalProps> = ({ isOpen, onClose, data, actions = [] }) => {
   if (!data) return null;
 
+  const visibleActions = actions;
 
   return (
     <Modal
@@ -75,7 +81,7 @@ const ModalComponent: React.FC<ModalProps> = ({ isOpen, onClose, data }) => {
         },
         inner: {
           paddingRight: 'var(--modal-inner-padding, 0px)',
-        }
+        },
       }}
       radius="md"
     >
@@ -83,26 +89,78 @@ const ModalComponent: React.FC<ModalProps> = ({ isOpen, onClose, data }) => {
         <Group justify="space-between">
           <StatusIndicator status={data.status} />
           <Group>
-            <UnstyledButton onClick={onClose}
+            <UnstyledButton
+              onClick={onClose}
               style={{
                 borderRadius: '50%',
                 display: 'flex',
                 alignItems: 'center',
-                justifyContent: 'center'
+                justifyContent: 'center',
               }}
             >
-
               <XIcon />
             </UnstyledButton>
           </Group>
         </Group>
-
       </Box>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#F5F5FF', padding: '16px' }}>
+
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          backgroundColor: '#F5F5FF',
+          padding: '16px',
+        }}
+      >
         <Text size="xl" fw={700} style={{ fontFamily: 'var(--font-red-hat-display)' }}>
           {data.title}
         </Text>
-        <UnstyledButton style={{ color: '#C4CBEF', backgroundColor: '#FFFFFF', borderRadius: '50%', padding: '4px', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid #EBEEFF' }}><DotsIcon /></UnstyledButton>
+
+        {visibleActions.length > 0 && (
+          <Menu position="bottom-end" withinPortal shadow="md" width={220}>
+            <Menu.Target>
+              <UnstyledButton
+                aria-label="Restaurant actions"
+                style={{
+                  color: '#C4CBEF',
+                  backgroundColor: '#FFFFFF',
+                  borderRadius: '50%',
+                  padding: '4px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  border: '1px solid #EBEEFF',
+                  cursor: 'pointer',
+                }}
+              >
+                <DotsIcon />
+              </UnstyledButton>
+            </Menu.Target>
+
+            <Menu.Dropdown>
+              <Menu.Label>Actions</Menu.Label>
+              {visibleActions.map((action) => (
+                <Menu.Item
+                  key={action.id}
+                  disabled={action.disabled}
+                  color={
+                    action.tone === 'danger'
+                      ? 'red'
+                      : action.tone === 'success'
+                        ? 'green'
+                        : undefined
+                  }
+                  onClick={() => {
+                    void action.onClick();
+                  }}
+                >
+                  {action.label}
+                </Menu.Item>
+              ))}
+            </Menu.Dropdown>
+          </Menu>
+        )}
       </div>
 
       <Tabs
@@ -111,9 +169,9 @@ const ModalComponent: React.FC<ModalProps> = ({ isOpen, onClose, data }) => {
           list: 'custom-tabs-list',
           tab: 'custom-tab',
         }}
-        styles={(theme) => ({
+        styles={() => ({
           root: { flexGrow: 1, display: 'flex', flexDirection: 'column' },
-          panel: { flexGrow: 1, overflowY: 'auto', },
+          panel: { flexGrow: 1, overflowY: 'auto' },
           list: {
             margin: '10px 16px',
             alignSelf: 'flex-start',
@@ -123,7 +181,6 @@ const ModalComponent: React.FC<ModalProps> = ({ isOpen, onClose, data }) => {
             border: '1px solid #EBEEFF',
           },
           tab: {
-            // padding: '8px 20px',
             color: '#828DA9',
             fontWeight: 500,
             borderRadius: '30px',
@@ -131,7 +188,7 @@ const ModalComponent: React.FC<ModalProps> = ({ isOpen, onClose, data }) => {
             backgroundColor: 'transparent',
             '&:focus': { outline: 'none' },
             '&[data-active]': {
-              backgroundColor: '#2563EB', // Tailwind blue-600
+              backgroundColor: '#2563EB',
               color: '#fff',
               fontWeight: 600,
             },
@@ -155,4 +212,5 @@ const ModalComponent: React.FC<ModalProps> = ({ isOpen, onClose, data }) => {
     </Modal>
   );
 };
+
 export default ModalComponent;
