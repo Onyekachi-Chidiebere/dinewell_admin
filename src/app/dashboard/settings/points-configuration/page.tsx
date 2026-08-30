@@ -4,6 +4,20 @@ import { useEffect, useState } from "react";
 import { usePlatformSettings } from "@/customHooks/usePlatformSettings";
 import { LoadingOverlay } from "@mantine/core";
 
+/** Always format with a dot decimal (never locale commas). */
+function formatRate(value: number | string | null | undefined): string {
+  if (value === null || value === undefined || value === "") return "";
+  const num = typeof value === "number" ? value : Number(String(value).replace(",", "."));
+  if (Number.isNaN(num)) return "";
+  // Avoid scientific notation / floating noise for money-like rates
+  return String(Number(num.toFixed(4)));
+}
+
+/** Accept "0.1" or "0,1" when saving. */
+function parseRate(value: string): number {
+  return Number(String(value).trim().replace(",", "."));
+}
+
 const PointsConfiguration = () => {
   const { settings, loading, saving, error, save, refresh } = usePlatformSettings();
 
@@ -14,18 +28,18 @@ const PointsConfiguration = () => {
 
   useEffect(() => {
     if (!settings) return;
-    setCustomerEarnRate(String(settings.customerEarnRate));
-    setCustomerRedeemRate(String(settings.customerRedeemRate));
-    setMerchantBillingRate(String(settings.merchantBillingRate));
-    setDebtLimitUsd(String(settings.debtLimitUsd));
+    setCustomerEarnRate(formatRate(settings.customerEarnRate));
+    setCustomerRedeemRate(formatRate(settings.customerRedeemRate));
+    setMerchantBillingRate(formatRate(settings.merchantBillingRate));
+    setDebtLimitUsd(formatRate(settings.debtLimitUsd));
   }, [settings]);
 
   const handleSave = async () => {
     await save({
-      customerEarnRate: Number(customerEarnRate),
-      customerRedeemRate: Number(customerRedeemRate),
-      merchantBillingRate: Number(merchantBillingRate),
-      debtLimitUsd: Number(debtLimitUsd),
+      customerEarnRate: parseRate(customerEarnRate),
+      customerRedeemRate: parseRate(customerRedeemRate),
+      merchantBillingRate: parseRate(merchantBillingRate),
+      debtLimitUsd: parseRate(debtLimitUsd),
     });
   };
 
@@ -121,6 +135,7 @@ const PointsConfiguration = () => {
             <label style={labelStyle}>Customer earn rate (points per $1 spent)</label>
             <input
               type="number"
+              lang="en"
               min="0"
               step="0.01"
               value={customerEarnRate}
@@ -133,6 +148,7 @@ const PointsConfiguration = () => {
             <label style={labelStyle}>Customer redeem rate (points per $1 redeemed)</label>
             <input
               type="number"
+              lang="en"
               min="0"
               step="0.01"
               value={customerRedeemRate}
@@ -145,6 +161,7 @@ const PointsConfiguration = () => {
             <label style={labelStyle}>Merchant billing rate ($ per issued point)</label>
             <input
               type="number"
+              lang="en"
               min="0"
               step="0.01"
               value={merchantBillingRate}
@@ -157,6 +174,7 @@ const PointsConfiguration = () => {
             <label style={labelStyle}>Global unpaid debt limit (USD)</label>
             <input
               type="number"
+              lang="en"
               min="0"
               step="0.01"
               value={debtLimitUsd}
