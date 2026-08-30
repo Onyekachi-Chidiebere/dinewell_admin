@@ -73,11 +73,22 @@ const ModalComponent: React.FC<ModalProps> = ({ isOpen, onClose, data, actions =
       withCloseButton={false}
       size="680px"
       padding={0}
+      centered
+      classNames={{
+        body: 'hide-scrollbar',
+      }}
       styles={{
+        content: {
+          height: 'auto',
+          maxHeight: '90dvh',
+        },
         body: {
           display: 'flex',
           flexDirection: 'column',
-          height: '880px',
+          height: 'auto',
+          maxHeight: '90dvh',
+          overflowY: 'auto',
+          padding: 0,
         },
         inner: {
           paddingRight: 'var(--modal-inner-padding, 0px)',
@@ -170,8 +181,8 @@ const ModalComponent: React.FC<ModalProps> = ({ isOpen, onClose, data, actions =
           tab: 'custom-tab',
         }}
         styles={() => ({
-          root: { flexGrow: 1, display: 'flex', flexDirection: 'column' },
-          panel: { flexGrow: 1, overflowY: 'auto' },
+          root: { display: 'flex', flexDirection: 'column' },
+          panel: { paddingBottom: 16 },
           list: {
             margin: '10px 16px',
             alignSelf: 'flex-start',

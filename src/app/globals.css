@@ -25,3 +25,12 @@ body {
   background-color: #9B87F6 !important;
   color: #fff !important;
 }
+
+.hide-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
