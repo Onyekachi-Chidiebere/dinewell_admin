@@ -1,29 +1,31 @@
 
 "use client";
 import React from "react";
+import Link from "next/link";
 import { Popover, Transition } from '@headlessui/react';
 import { Fragment } from 'react';
 import menuIcon from "../assets/svg/menuicon.svg";
 import searchIcon from "../assets/svg/searchicon.svg";
-import moreHorizontalIcon from "../assets/svg/morehorizontalicon.svg";
 import Image from "next/image";
 import MenuPopup from "./MenuPopup";
 import { useAuth } from '@/context/AuthContext';
 import { showSuccess } from '@/utils/toast';
+import { formatHeaderDate } from '@/utils/date';
 
 const Header = () => {
   const { user, logout } = useAuth();
+  const todayLabel = formatHeaderDate();
 
   const handleLogout = () => {
     showSuccess('Logged out successfully');
     logout();
   };
+
   return (
     <header
       className="max-w-full px-[32px] bg-white flex items-center justify-between"
       style={{ height: 64, boxShadow: '0px 1px 4px rgba(0,0,0,0.04)' }}
     >
-      {/* Left: Grid Menu + Logo + Profile */}
       <div className="flex items-center" style={{ gap: 16 }}>
         <Popover className="relative">
           <Popover.Button className="outline-none cursor-pointer border-none bg-transparent">
@@ -43,7 +45,12 @@ const Header = () => {
             </Popover.Panel>
           </Transition>
         </Popover>
-        <div className="flex items-center select-none" style={{ gap: 0, marginLeft: 8 }}>
+        <Link
+          href="/dashboard"
+          className="flex items-center select-none"
+          style={{ gap: 0, marginLeft: 8, textDecoration: 'none', cursor: 'pointer' }}
+          aria-label="Go to dashboard home"
+        >
           <span
             style={{
               color: "#9B87F6",
@@ -68,8 +75,7 @@ const Header = () => {
           >
             Well
           </span>
-        </div>
-        {/* Avatar and Badge integrated with logo */}
+        </Link>
         <div className="flex items-center border-[0.2px] bg-[#EAEEF2] border-[#5D47C1] rounded-full" style={{ gap: 1, marginLeft: 4 }}>
           <div
             style={{
@@ -120,7 +126,7 @@ const Header = () => {
             marginLeft:'16px'
           }}
         >
-          29th, July 2024
+          {todayLabel}
         </span>
       </div>
        <button className="flex items-center justify-center cursor-pointer w-[40px] h-[40px] border-[0.2px] bg-[#FAF9FF] border-[#EBEEFF] rounded-full"> 

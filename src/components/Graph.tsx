@@ -2,6 +2,8 @@
 
 import React from 'react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import MonthFilterButton from '@/components/MonthFilterButton';
+import { MonthSelection } from '@/utils/date';
 
 interface LineInfo {
   dataKey: string;
@@ -22,6 +24,10 @@ interface GraphProps {
   yAxisFormatter?: (tick: any) => string;
   yAxisDomain?: [number | string, number | string];
   yAxisTicks?: number[];
+  selectedMonth?: MonthSelection;
+  onMonthChange?: (month: MonthSelection) => void;
+  onRefresh?: () => void;
+  refreshing?: boolean;
 }
 
 const CustomLegend: React.FC<{ lines: LineInfo[] }> = ({ lines }) => {
@@ -37,7 +43,18 @@ const CustomLegend: React.FC<{ lines: LineInfo[] }> = ({ lines }) => {
   );
 };
 
-const Graph: React.FC<GraphProps> = ({ title, datasets, xAxisKey, yAxisFormatter, yAxisDomain, yAxisTicks }) => {
+const Graph: React.FC<GraphProps> = ({
+  title,
+  datasets,
+  xAxisKey,
+  yAxisFormatter,
+  yAxisDomain,
+  yAxisTicks,
+  selectedMonth,
+  onMonthChange,
+  onRefresh,
+  refreshing = false,
+}) => {
   const lines: LineInfo[] = datasets.map(d => ({ dataKey: d.name, name: d.name, stroke: d.color }));
 
   const combinedData = React.useMemo(() => {
@@ -56,6 +73,7 @@ const Graph: React.FC<GraphProps> = ({ title, datasets, xAxisKey, yAxisFormatter
 
     return Array.from(dataMap.values());
   }, [datasets, xAxisKey]);
+
   return (
     <div style={{ width: '100%', maxWidth: '1000px', height: '400px', display: 'flex', flexDirection: 'column', background: 'white', padding: '20px', borderRadius: '12px', border: '1px solid #EBEEFF' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px', borderBottom: '1px solid #D2D3F3', background: '#F5F5FF', margin: '-20px -20px 0 -20px', borderRadius: '12px 12px 0 0' }}>
@@ -63,8 +81,29 @@ const Graph: React.FC<GraphProps> = ({ title, datasets, xAxisKey, yAxisFormatter
           {title}
         </h2>
         <div style={{ display: 'flex', gap: '8px' }}>
-          <button style={{ background: '#fff', border: '1px solid #D2D3F3', borderRadius: '24px', padding: '8px 16px', color: '#828DA9', fontFamily: 'var(--font-red-hat-display)', fontSize: '12px' }}>Refresh Graph</button>
-          <button style={{ background: '#fff', border: '1px solid #D2D3F3', borderRadius: '24px', padding: '8px 16px', color: '#828DA9', fontFamily: 'var(--font-red-hat-display)', fontSize: '12px' }}>May 2025</button>
+          {onRefresh && (
+            <button
+              type="button"
+              onClick={onRefresh}
+              disabled={refreshing}
+              style={{
+                background: '#fff',
+                border: '1px solid #D2D3F3',
+                borderRadius: '24px',
+                padding: '8px 16px',
+                color: '#828DA9',
+                fontFamily: 'var(--font-red-hat-display)',
+                fontSize: '12px',
+                cursor: refreshing ? 'not-allowed' : 'pointer',
+                opacity: refreshing ? 0.7 : 1,
+              }}
+            >
+              {refreshing ? 'Refreshing...' : 'Refresh Graph'}
+            </button>
+          )}
+          {selectedMonth && onMonthChange && (
+            <MonthFilterButton value={selectedMonth} onChange={onMonthChange} />
+          )}
         </div>
       </div>
       <div style={{flexGrow: 1, display: 'flex', flexDirection: 'column', marginTop: '10px'}}>

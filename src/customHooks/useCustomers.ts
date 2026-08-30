@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
+import { useAuth } from '@/context/AuthContext';
 import { showError } from '@/utils/toast';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
@@ -65,7 +66,7 @@ interface UseCustomersReturn {
   loading: boolean;
   error: string | null;
   refreshData: () => Promise<void>;
-  fetchCustomers: (page?: number, limit?: number) => Promise<void>;
+  fetchCustomers: (page?: number, limit?: number, sort?: string) => Promise<void>;
   getCustomerDetails: (customerId: number, page?: number, limit?: number) => Promise<CustomerDetailsResponse | null>;
   detailsLoading: boolean;
   detailsError: string | null;
@@ -77,8 +78,22 @@ export const useCustomers = (): UseCustomersReturn => {
   const [error, setError] = useState<string | null>(null);
   const [detailsLoading, setDetailsLoading] = useState(false);
   const [detailsError, setDetailsError] = useState<string | null>(null);
+  const [activeSort, setActiveSort] = useState('recent');
+  const { getAccessToken } = useAuth();
 
-  const fetchCustomers = async (page: number = 1, limit: number = 10): Promise<void> => {
+  const authHeaders = useCallback(() => {
+    const token = getAccessToken();
+    return {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    };
+  }, [getAccessToken]);
+
+  const fetchCustomers = async (
+    page: number = 1,
+    limit: number = 10,
+    sort: string = 'recent'
+  ): Promise<void> => {
     if (!API_BASE_URL) {
       setError('API URL not configured');
       return;
@@ -86,13 +101,12 @@ export const useCustomers = (): UseCustomersReturn => {
 
     setLoading(true);
     setError(null);
+    setActiveSort(sort);
 
     try {
       const response = await axios.get(`${API_BASE_URL}/client/customers`, {
-        params: { page, limit },
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        params: { page, limit, sort },
+        headers: authHeaders(),
       });
 
       setData(response.data);
@@ -117,9 +131,7 @@ export const useCustomers = (): UseCustomersReturn => {
     try {
       const response = await axios.get(`${API_BASE_URL}/client/customers/${customerId}`, {
         params: { page, limit },
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: authHeaders(),
       });
 
       return response.data;
@@ -135,7 +147,7 @@ export const useCustomers = (): UseCustomersReturn => {
 
   const refreshData = async (): Promise<void> => {
     if (data) {
-      await fetchCustomers(data.pagination.currentPage, data.pagination.itemsPerPage);
+      await fetchCustomers(data.pagination.currentPage, data.pagination.itemsPerPage, activeSort);
     } else {
       await fetchCustomers();
     }

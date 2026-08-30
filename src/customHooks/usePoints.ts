@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
+import { useAuth } from '@/context/AuthContext';
 import { showError } from '@/utils/toast';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
@@ -36,6 +37,7 @@ interface UsePointsReturn {
   data: PointResponse | null;
   loading: boolean;
   error: string | null;
+  activeFilter: string;
   refreshData: () => Promise<void>;
   fetchPoints: (page?: number, limit?: number, type?: string) => Promise<void>;
 }
@@ -44,6 +46,16 @@ export const usePoints = (): UsePointsReturn => {
   const [data, setData] = useState<PointResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [activeFilter, setActiveFilter] = useState('all');
+  const { getAccessToken } = useAuth();
+
+  const authHeaders = useCallback(() => {
+    const token = getAccessToken();
+    return {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    };
+  }, [getAccessToken]);
 
   const fetchPoints = async (page: number = 1, limit: number = 10, type: string = 'all'): Promise<void> => {
     if (!API_BASE_URL) {
@@ -53,13 +65,12 @@ export const usePoints = (): UsePointsReturn => {
 
     setLoading(true);
     setError(null);
+    setActiveFilter(type);
 
     try {
       const response = await axios.get(`${API_BASE_URL}/points/admin/list`, {
         params: { page, limit, type },
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: authHeaders(),
       });
 
       setData(response.data);
@@ -74,9 +85,9 @@ export const usePoints = (): UsePointsReturn => {
 
   const refreshData = async (): Promise<void> => {
     if (data) {
-      await fetchPoints(data.pagination.currentPage, data.pagination.itemsPerPage, 'all');
+      await fetchPoints(data.pagination.currentPage, data.pagination.itemsPerPage, activeFilter);
     } else {
-      await fetchPoints();
+      await fetchPoints(1, 10, activeFilter);
     }
   };
 
@@ -88,6 +99,7 @@ export const usePoints = (): UsePointsReturn => {
     data,
     loading,
     error,
+    activeFilter,
     refreshData,
     fetchPoints,
   };

@@ -9,6 +9,7 @@ import { Avatar, LoadingOverlay } from '@mantine/core';
 import Modal from '@/components/Modal';
 import ModalCard, { DetailRow } from '@/components/ModalCard';
 import UsersTab from '@/components/UsersTab';
+import { formatDisplayDate } from '@/utils/date';
 
 interface User {
     id: string;
@@ -97,26 +98,20 @@ const PointRecords = () => {
         { key: 'redeemed', label: 'Points Redeemed', count: 0 },
     ];
 
-    useEffect(() => {
-        // Fetch data when activeAnalyticsKey changes
-        fetchPoints(1, resultsPerPage, activeAnalyticsKey);
-    }, [activeAnalyticsKey]);
-
     const tableTitle = analytics.find((item) => item.key === activeAnalyticsKey)?.label ;
-    const headers = ['S/N', 'RESTAURANT NAME', 'CUSTOMER NAME', 'NO. OF POINTS', 'TYPE', 'DATE CREATED', 'ACTIONS'];
+    const headers = ['S/N', 'RESTAURANT NAME', 'CUSTOMER NAME', 'NO. OF POINTS', 'TYPE', 'DATE USED', 'ACTIONS'];
 
-    // Transform API data to table format
-    const allTableData = data ? data.points.map((point, index) => ({
-        'S/N': String(index + 1).padStart(2, '0'),
+    const pageOffset = ((data?.pagination.currentPage || currentPage) - 1) * (data?.pagination.itemsPerPage || resultsPerPage);
+
+    const tableData = data ? data.points.map((point, index) => ({
+        'S/N': String(pageOffset + index + 1).padStart(2, '0'),
         'RESTAURANT NAME': point.restaurant_name,
         'CUSTOMER NAME': point.customer_name,
-        'NO. OF POINTS': point.points.toString(),
+        'NO. OF POINTS': point.points.toLocaleString(),
         'TYPE': point.type === 'issue' ? 'Issued' : 'Redeemed',
-        'DATE CREATED': new Date(point.date_used).toLocaleDateString(),
+        'DATE USED': formatDisplayDate(point.date_used),
         'POINT ID': point.id.toString(),
     })) : [];
-
-    const tableData = allTableData.slice((currentPage - 1) * resultsPerPage, currentPage * resultsPerPage);
 
     const StatsRow = ({ label, value }: { label: string; value: string }) =>{
         return (
@@ -262,7 +257,7 @@ const PointRecords = () => {
                         <DetailRow label="TYPE" value={selectedRecord?.['TYPE'] || 'N/A'} />
                     </ModalCard>
                     <ModalCard title="DATE INFO">
-                        <DetailRow label="DATE CREATED" value={selectedRecord?.['DATE CREATED'] || 'N/A'} />
+                        <DetailRow label="DATE USED" value={selectedRecord?.['DATE USED'] || 'N/A'} />
                     </ModalCard>
                 </div>
             ),

@@ -6,10 +6,8 @@ import dashboardActiveIcon from '../assets/svg/homeactiveicon.svg';
 import restaurantsIcon from '../assets/svg/restaurantsicon.svg';
 import customersIcon from '../assets/svg/customersicon.svg';
 import customersActiveIcon from '../assets/svg/customersactiveicon.svg';
-import pointsConfigIcon from '../assets/svg/pointsconfigicon.svg';
 import pointsRecordsIcon from '../assets/svg/pointsrecordsicon.svg';
 import restaurantsActiveIcon from '../assets/svg/restaurantsactiveicon.svg';
-import pointsConfigActiveIcon from '../assets/svg/pointsconfigactiveicon.svg';
 import pointsRecordsActiveIcon from '../assets/svg/pointsrecordsactiveicon.svg';
 import supportIcon from '../assets/svg/supporticon.svg';
 import settingsIcon from '../assets/svg/settingsicon.svg';
@@ -17,13 +15,12 @@ import settingsActiveIcon from '../assets/svg/settingsactiveicon.svg';
 import supportActiveIcon from '../assets/svg/supportactiveicon.svg';
 
 const menuItems = [
-  { key: '', name: 'Dashboard', icon: dashboardIcon, count: null, activeIcon: dashboardActiveIcon },
-  { key: 'restaurants', name: 'Restaurants', icon: restaurantsIcon, count: 200, activeIcon: restaurantsActiveIcon },
-  { key: 'customers', name: 'Customers', icon: customersIcon, count: 2003, activeIcon: customersActiveIcon },
-  // {key: 'points-configuration', name: 'Points Configuration', icon: pointsConfigIcon, count: null ,activeIcon: pointsConfigActiveIcon},
-  { key: 'point-records', name: 'Points Records', icon: pointsRecordsIcon, count: null, activeIcon: pointsRecordsActiveIcon },
-  { key: 'support', name: 'Support', icon: supportIcon, count: null, activeIcon: supportActiveIcon },
-  { key: 'settings', name: 'Settings', icon: settingsIcon, count: null, activeIcon: settingsActiveIcon },
+  { key: '', name: 'Dashboard', icon: dashboardIcon, activeIcon: dashboardActiveIcon },
+  { key: 'restaurants', name: 'Restaurants', icon: restaurantsIcon, activeIcon: restaurantsActiveIcon },
+  { key: 'customers', name: 'Customers', icon: customersIcon, activeIcon: customersActiveIcon },
+  { key: 'point-records', name: 'Points Records', icon: pointsRecordsIcon, activeIcon: pointsRecordsActiveIcon },
+  { key: 'support', name: 'Support', icon: supportIcon, activeIcon: supportActiveIcon },
+  { key: 'settings', name: 'Settings', icon: settingsIcon, activeIcon: settingsActiveIcon },
 ];
 
 interface MenuPopupProps {
@@ -97,23 +94,6 @@ const MenuPopup: React.FC<MenuPopupProps> = ({ onItemClick }) => {
                   {item.name}
                 </span>
               </div>
-              {item.count !== null && (
-                <span
-                  className="text-xs font-medium font-redhat rounded-full flex items-center justify-center"
-                  style={{
-                    minWidth: '16px',
-                    padding: '2px 4px',
-                    fontFamily: 'Inter, sans-serif',
-                    color: '#2B0B4F',
-                    border: '1px solid #9B87F6',
-                    background: '#D2D3F3',
-                    fontSize: '10px',
-                    lineHeight: '14px',
-                  }}
-                >
-                  {item.count}
-                </span>
-              )}
             </section>
           );
         })}

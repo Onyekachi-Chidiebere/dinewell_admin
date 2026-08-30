@@ -1,4 +1,6 @@
 import React from 'react';
+import MonthFilterButton from '@/components/MonthFilterButton';
+import { MonthSelection } from '@/utils/date';
 
 interface Stat {
   title: string;
@@ -10,6 +12,10 @@ interface BreadCrumbsProps {
   icon: React.ReactNode;
   title: string;
   stats: Stat[];
+  selectedMonth: MonthSelection;
+  onMonthChange: (month: MonthSelection) => void;
+  onRefresh: () => void;
+  refreshing?: boolean;
 }
 
 const StatCard: React.FC<Stat> = ({ title, data, label }) => {
@@ -60,13 +66,21 @@ const StatCard: React.FC<Stat> = ({ title, data, label }) => {
           margin: 0,
         }}
       >
-        {String(data).padStart(2, '0')}
+        {typeof data === 'number' ? data.toLocaleString() : data}
       </p>
     </div>
   );
 };
 
-const BreadCrumbs: React.FC<BreadCrumbsProps> = ({ icon, title, stats }) => {
+const BreadCrumbs: React.FC<BreadCrumbsProps> = ({
+  icon,
+  title,
+  stats,
+  selectedMonth,
+  onMonthChange,
+  onRefresh,
+  refreshing = false,
+}) => {
   return (
     <div className="w-full border  border-[#EBEEFF]" style={{ borderRadius: '12px', padding: '12px',  }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
@@ -77,8 +91,23 @@ const BreadCrumbs: React.FC<BreadCrumbsProps> = ({ icon, title, stats }) => {
           </h2>
         </div>
         <div style={{ display: 'flex', gap: '12px' }}>
-          <button style={{ background: '#fff', border: '1px solid #D2D3F3', borderRadius: '24px', padding: '8px 16px', color: '#828DA9' }}>Refresh</button>
-          <button style={{ background: '#fff', border: '1px solid #D2D3F3', borderRadius: '24px', padding: '8px 16px', color: '#828DA9' }}>May 2025</button>
+          <button
+            type="button"
+            onClick={onRefresh}
+            disabled={refreshing}
+            style={{
+              background: '#fff',
+              border: '1px solid #D2D3F3',
+              borderRadius: '24px',
+              padding: '8px 16px',
+              color: '#828DA9',
+              cursor: refreshing ? 'not-allowed' : 'pointer',
+              opacity: refreshing ? 0.7 : 1,
+            }}
+          >
+            {refreshing ? 'Refreshing...' : 'Refresh'}
+          </button>
+          <MonthFilterButton value={selectedMonth} onChange={onMonthChange} />
         </div>
       </div>
       <div className="flex flex-wrap items-center justify-center " style={{ gap: '16px' }}>

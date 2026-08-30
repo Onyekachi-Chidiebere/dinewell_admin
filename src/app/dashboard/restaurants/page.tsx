@@ -11,6 +11,7 @@ import ModalCard, { DetailRow } from '@/components/ModalCard';
 import UsersTab from '@/components/UsersTab';
 import Graph from "@/components/Graph";
 import fileIcon from '@/assets/svg/file.svg';
+import { formatDisplayDate } from '@/utils/date';
 
 interface User {
     id: string;
@@ -169,10 +170,12 @@ const Restaurants = () => {
 
     const analytics = data ? [
         { key: 'all', label: 'All Restaurants', count: data.statistics.all },
+        { key: 'active', label: 'Active Restaurants', count: data.statistics.active },
         { key: 'pending', label: 'Pending Restaurants', count: data.statistics.pending },
         { key: 'disabled', label: 'Disabled Restaurants', count: data.statistics.disabled },
     ] : [
         { key: 'all', label: 'All Restaurants', count: 0 },
+        { key: 'active', label: 'Active Restaurants', count: 0 },
         { key: 'pending', label: 'Pending Restaurants', count: 0 },
         { key: 'disabled', label: 'Disabled Restaurants', count: 0 },
     ];
@@ -180,20 +183,19 @@ const Restaurants = () => {
     const tableTitle = analytics.find((item) => item.key === statusFilter)?.label ;
     const headers = ['S/N', 'RESTAURANT NAME', 'RESTAURANT ID', 'LOCATION', 'TIER', 'STATUS', 'ACTIONS'];
 
-    // Transform API data to table format
-    const allTableData = data ? data.restaurants.map((restaurant, index) => ({
-        'S/N': String(index + 1).padStart(2, '0'),
+    const pageOffset = ((data?.pagination.currentPage || currentPage) - 1) * (data?.pagination.itemsPerPage || resultsPerPage);
+
+    const tableData = data ? data.restaurants.map((restaurant, index) => ({
+        'S/N': String(pageOffset + index + 1).padStart(2, '0'),
         'RESTAURANT NAME': restaurant.name,
         'RESTAURANT ID': restaurant.id.toString(),
         'LOCATION': restaurant.location,
-        'TIER': 'Basic', // Default tier since not provided by API
+        'TIER': 'Basic',
         'STATUS': restaurant.status.toUpperCase(),
         'EMAIL': restaurant.email,
         'PHONE': restaurant.phone,
-        'DATE CREATED': new Date(restaurant.dateCreated).toLocaleDateString(),
+        'DATE CREATED': formatDisplayDate(restaurant.dateCreated),
     })) : [];
-
-    const tableData = allTableData.slice((currentPage - 1) * resultsPerPage, currentPage * resultsPerPage);
 
     const renderCell = (header: string, value: any, row: Record<string, any>) => {
         if (header === 'STATUS') {
@@ -315,7 +317,7 @@ const Restaurants = () => {
                                     name: 'Points Issued',
                                     color: '#5D47C1',
                                     data: selectedRestaurantDetails.analytics.points_graph.map((item: any) => ({
-                                        name: new Date(item.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+                                        name: formatDisplayDate(item.date).replace(/, \d{4}$/, ''),
                                         value: item.no_of_points_issued
                                     }))
                                 },
@@ -323,15 +325,33 @@ const Restaurants = () => {
                                     name: 'Points Redeemed',
                                     color: '#EF7013',
                                     data: selectedRestaurantDetails.analytics.points_graph.map((item: any) => ({
-                                        name: new Date(item.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+                                        name: formatDisplayDate(item.date).replace(/, \d{4}$/, ''),
                                         value: item.no_of_points_redeemed
                                     }))
                                 }
                             ]}
                             xAxisKey="name"
-                            yAxisFormatter={(tick) => `${tick}`}
-                            yAxisDomain={[0, Math.max(...selectedRestaurantDetails.analytics.points_graph.map((item: any) => Math.max(item.no_of_points_issued, item.no_of_points_redeemed))) + 10]}
-                            yAxisTicks={[0, 10, 20, 30, 40, 50]}
+                            yAxisFormatter={(tick) => tick.toLocaleString()}
+                            yAxisDomain={(() => {
+                                const values = selectedRestaurantDetails.analytics.points_graph.flatMap((item: any) => [
+                                    item.no_of_points_issued,
+                                    item.no_of_points_redeemed,
+                                ]);
+                                const maxValue = Math.max(...values, 0);
+                                const top = maxValue <= 0 ? 4 : Math.ceil(maxValue * 1.15);
+                                return [0, top] as [number, number];
+                            })()}
+                            yAxisTicks={(() => {
+                                const values = selectedRestaurantDetails.analytics.points_graph.flatMap((item: any) => [
+                                    item.no_of_points_issued,
+                                    item.no_of_points_redeemed,
+                                ]);
+                                const maxValue = Math.max(...values, 0);
+                                if (maxValue <= 0) return [0, 1, 2, 3, 4];
+                                const top = Math.ceil(maxValue * 1.15);
+                                const step = Math.max(1, Math.ceil(top / 4));
+                                return [0, step, step * 2, step * 3, top];
+                            })()}
                         />
                     </>
                 ) : (

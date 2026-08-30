@@ -69,7 +69,7 @@ const Table: React.FC<TableProps> = ({ title, analytics, headers, data, renderCe
             >
               <span>{item.label}</span>
               <span style={{ background: isActive ? 'rgba(255,255,255,0.2)' : '#F1F5F9', padding: '2px 8px', borderRadius: '40px', fontSize: '12px' }}>
-                {item.count}
+                {item.count.toLocaleString()}
               </span>
             </div>
           );

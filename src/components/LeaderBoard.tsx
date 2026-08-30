@@ -1,6 +1,8 @@
 'use client';
 
 import React from 'react';
+import MonthFilterButton from '@/components/MonthFilterButton';
+import { MonthSelection } from '@/utils/date';
 
 interface LeaderBoardProps {
   title: string;
@@ -9,12 +11,20 @@ interface LeaderBoardProps {
     background: string;
     border: string;
   };
+  selectedMonth: MonthSelection;
+  onMonthChange: (month: MonthSelection) => void;
+  onRefresh: () => void;
+  refreshing?: boolean;
 }
 
 const LeaderBoard: React.FC<LeaderBoardProps> = ({
   title,
   children,
   colors = { background: '#EFF2FF', border: '#D7DDFF' },
+  selectedMonth,
+  onMonthChange,
+  onRefresh,
+  refreshing = false,
 }) => {
   return (
     <div
@@ -23,7 +33,6 @@ const LeaderBoard: React.FC<LeaderBoardProps> = ({
         display: 'flex',
         flexDirection: 'column',
         width: '100%',
-        // height: '400px',
         background: colors.background,
         border: `0.6px solid ${colors.border}`,
         borderRadius: '16px',
@@ -31,7 +40,6 @@ const LeaderBoard: React.FC<LeaderBoardProps> = ({
         gap: '10px',
       }}
     >
-      {/* Header */}
       <div
         style={{
           display: 'flex',
@@ -54,6 +62,9 @@ const LeaderBoard: React.FC<LeaderBoardProps> = ({
         </h2>
         <div style={{ display: 'flex', gap: '8px' }}>
           <button
+            type="button"
+            onClick={onRefresh}
+            disabled={refreshing}
             style={{
               background: '#fff',
               border: '1px solid #D2D3F3',
@@ -62,35 +73,16 @@ const LeaderBoard: React.FC<LeaderBoardProps> = ({
               color: '#828DA9',
               fontFamily: 'var(--font-red-hat-display)',
               fontSize: '12px',
-              cursor: 'pointer',
+              cursor: refreshing ? 'not-allowed' : 'pointer',
+              opacity: refreshing ? 0.7 : 1,
             }}
           >
-            Refresh List
+            {refreshing ? 'Refreshing...' : 'Refresh List'}
           </button>
-          <button
-            style={{
-              background: '#fff',
-              border: '1px solid #D2D3F3',
-              borderRadius: '24px',
-              padding: '8px 16px',
-              color: '#828DA9',
-              fontFamily: 'var(--font-red-hat-display)',
-              fontSize: '12px',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '4px'
-            }}
-          >
-            May 2025
-            <svg width="10" height="6" viewBox="0 0 10 6" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M1 1L5 5L9 1" stroke="#828DA9" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-            </svg>
-          </button>
+          <MonthFilterButton value={selectedMonth} onChange={onMonthChange} />
         </div>
       </div>
 
-      {/* Content Area */}
       <div
         style={{
           flexGrow: 1,

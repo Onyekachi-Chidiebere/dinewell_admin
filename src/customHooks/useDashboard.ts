@@ -1,14 +1,17 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { showError } from '@/utils/toast';
+import { getCurrentMonth, getMonthDateRange, MonthSelection } from '@/utils/date';
 
-// Types
 export interface DashboardStats {
   totalRegistered: number;
   monthlyRegistered: number;
-  month:string;
+  month: string;
   totalActive: number;
-  totalInactive: number;
+  totalInactive?: number;
+  totalPending?: number;
+  totalDisabled?: number;
+  customersWithPoints?: number;
 }
 
 export interface UserActivityData {
@@ -44,26 +47,35 @@ export interface DashboardData {
 interface UseDashboardReturn {
   data: DashboardData | null;
   loading: boolean;
+  refreshing: boolean;
   error: string | null;
+  selectedMonth: MonthSelection;
+  setSelectedMonth: (month: MonthSelection) => void;
   refreshData: () => Promise<void>;
-  getRestaurantStats: () => Promise<DashboardStats>;
-  getCustomerStats: () => Promise<DashboardStats>;
-  getUserActivity: () => Promise<UserActivityData[]>;
-  getRestaurantLeaderboard: () => Promise<LeaderboardItem[]>;
-  getCustomerLeaderboard: () => Promise<LeaderboardItem[]>;
-  getPointsGraph: () => Promise<PointsGraphData[]>;
 }
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+
+function buildOverviewQuery(month: MonthSelection): string {
+  const { startDate, endDate } = getMonthDateRange(month);
+  const params = new URLSearchParams({ startDate, endDate });
+  return `?${params.toString()}`;
+}
 
 export const useDashboard = (): UseDashboardReturn => {
   const { getAccessToken } = useAuth();
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [selectedMonth, setSelectedMonth] = useState<MonthSelection>(getCurrentMonth);
+  const hasLoadedRef = useRef(false);
 
-  // Helper function to make authenticated API calls
-  const makeApiCall = async (endpoint: string) => {
+  const makeApiCall = useCallback(async (endpoint: string) => {
+    if (!API_BASE_URL) {
+      throw new Error('API URL not configured');
+    }
+
     const token = getAccessToken();
     if (!token) {
       throw new Error('No access token available');
@@ -71,7 +83,7 @@ export const useDashboard = (): UseDashboardReturn => {
 
     const response = await fetch(`${API_BASE_URL}${endpoint}`, {
       headers: {
-        'Authorization': `Bearer ${token}`,
+        Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json',
       },
     });
@@ -86,85 +98,43 @@ export const useDashboard = (): UseDashboardReturn => {
     }
 
     return result.data;
-  };
+  }, [getAccessToken]);
 
-  // Get restaurant statistics
-  const getRestaurantStats = async (): Promise<DashboardStats> => {
-    return await makeApiCall('/admin/statistics/restaurants');
-  };
-
-  // Get customer statistics
-  const getCustomerStats = async (): Promise<DashboardStats> => {
-    return await makeApiCall('/admin/statistics/customers');
-  };
-
-  // Get user activity data
-  const getUserActivity = async (): Promise<UserActivityData[]> => {
-    const result = await makeApiCall('/admin/statistics/user-activity');
-    return result.data;
-  };
-
-  // Get restaurant leaderboard
-  const getRestaurantLeaderboard = async (): Promise<LeaderboardItem[]> => {
-    return await makeApiCall('/admin/statistics/restaurant-leaderboard');
-  };
-
-  // Get customer leaderboard
-  const getCustomerLeaderboard = async (): Promise<LeaderboardItem[]> => {
-    return await makeApiCall('/admin/statistics/customer-leaderboard');
-  };
-
-  // Get points graph data
-  const getPointsGraph = async (): Promise<PointsGraphData[]> => {
-    const result = await makeApiCall('/admin/statistics/points-graph');
-    // Transform the data to match our interface
-    const pointsIssued = result.pointsIssued.data;
-    const pointsRedeemed = result.pointsRedeemed.data;
-    
-    return pointsIssued.map((item: any, index: number) => ({
-      name: item.name,
-      pointsIssued: item.value,
-      pointsRedeemed: pointsRedeemed[index]?.value || 0
-    }));
-  };
-
-  // Get complete dashboard data
-  const getDashboardOverview = async (): Promise<DashboardData> => {
-    return await makeApiCall('/admin/statistics/dashboard-overview');
-  };
-
-  // Refresh all data
-  const refreshData = async () => {
-    setLoading(true);
+  const refreshData = useCallback(async () => {
+    if (hasLoadedRef.current) {
+      setRefreshing(true);
+    } else {
+      setLoading(true);
+    }
     setError(null);
 
     try {
-      const overview = await getDashboardOverview();
+      const overview = await makeApiCall(
+        `/admin/statistics/dashboard-overview${buildOverviewQuery(selectedMonth)}`
+      );
       setData(overview);
+      hasLoadedRef.current = true;
     } catch (err: any) {
       console.error('Dashboard data fetch error:', err);
       setError(err.message || 'Failed to fetch dashboard data');
       showError(err.message || 'Failed to fetch dashboard data');
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
-  };
+  }, [makeApiCall, selectedMonth]);
 
-  // Load data on mount
   useEffect(() => {
     refreshData();
-  }, []);
+  }, [refreshData]);
 
   return {
     data,
     loading,
+    refreshing,
     error,
+    selectedMonth,
+    setSelectedMonth,
     refreshData,
-    getRestaurantStats,
-    getCustomerStats,
-    getUserActivity,
-    getRestaurantLeaderboard,
-    getCustomerLeaderboard,
-    getPointsGraph,
   };
 };

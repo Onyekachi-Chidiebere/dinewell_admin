@@ -1,7 +1,7 @@
 "use client";
 
 import { useTitle } from "@/context/TitleContext";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import BreadCrumbs from "@/components/BreadCrumbs";
 import restaurantsIcon from "../../assets/svg/dashboardrestaurants.svg";
 import customersIcon from "../../assets/svg/dashboardcustomers.svg";
@@ -13,82 +13,108 @@ import { useDashboard } from "@/customHooks/useDashboard";
 const RestaurantsIcon = () => <Image src={restaurantsIcon} alt="Restaurants" width={24} height={24}/>
 const CustomersIcon = () => <Image src={customersIcon} alt="Customers" width={24} height={24}/>
 
+function buildAxisConfig(values: number[]) {
+  const maxValue = Math.max(...values, 0);
+  if (maxValue <= 0) {
+    return {
+      yAxisDomain: [0, 4] as [number, number],
+      yAxisTicks: [0, 1, 2, 3, 4],
+      yAxisFormatter: (tick: number) => tick.toLocaleString(),
+    };
+  }
+
+  const top = Math.ceil(maxValue * 1.15);
+  const step = Math.max(1, Math.ceil(top / 4));
+  return {
+    yAxisDomain: [0, top] as [number, number],
+    yAxisTicks: [0, step, step * 2, step * 3, top],
+    yAxisFormatter: (tick: number) => tick.toLocaleString(),
+  };
+}
+
 export default function Dashboard() {
   const { setTitle, setAction, setActionText } = useTitle();
-  const { data, loading, error, refreshData } = useDashboard();
+  const { data, loading, refreshing, error, selectedMonth, setSelectedMonth, refreshData } = useDashboard();
 
   useEffect(() => {
     setTitle("Dashboard");
-    // setActionText("New Restaurant");
-    // setAction(() => () => alert("New Restaurant clicked!"));
   }, [setTitle, setAction, setActionText]);
 
-  // Restaurant statistics from API
   const restaurantStats = data?.restaurants ? [
-    { title: "Total Registered ", data: data.restaurants.totalRegistered, label: "RESTAURANTS" },
-    { title: `${data.restaurants.month } Registered`, data: data.restaurants.monthlyRegistered, label: "RESTAURANTS" },
-    { title: "Total Active ", data: data.restaurants.totalActive, label: "RESTAURANTS" },
-    { title: "Inactive ", data: data.restaurants.totalInactive, label: "RESTAURANTS" },
+    { title: "Total Registered", data: data.restaurants.totalRegistered, label: "RESTAURANTS" },
+    { title: `${data.restaurants.month} Registered`, data: data.restaurants.monthlyRegistered, label: "RESTAURANTS" },
+    { title: "Active", data: data.restaurants.totalActive, label: "RESTAURANTS" },
+    { title: "Pending", data: data.restaurants.totalPending ?? data.restaurants.totalInactive ?? 0, label: "RESTAURANTS" },
   ] : [
-    { title: "Total Registered ", data: 0, label: "RESTAURANTS" },
-    { title: "May Registered ", data: 0, label: "RESTAURANTS" },
-    { title: "Total Active ", data: 0, label: "RESTAURANTS" },
-    { title: "Inactive ", data: 0, label: "RESTAURANTS" },
+    { title: "Total Registered", data: 0, label: "RESTAURANTS" },
+    { title: "This Month Registered", data: 0, label: "RESTAURANTS" },
+    { title: "Active", data: 0, label: "RESTAURANTS" },
+    { title: "Pending", data: 0, label: "RESTAURANTS" },
   ];
 
-  // User activity graph data from API
+  const customerStats = data?.customers ? [
+    { title: "Total Registered", data: data.customers.totalRegistered, label: "CUSTOMERS" },
+    { title: `${data.customers.month} Registered`, data: data.customers.monthlyRegistered, label: "CUSTOMERS" },
+    { title: "With Points Activity", data: data.customers.customersWithPoints ?? data.customers.totalActive, label: "CUSTOMERS" },
+    { title: "Without Activity", data: data.customers.totalInactive ?? 0, label: "CUSTOMERS" },
+  ] : [
+    { title: "Total Registered", data: 0, label: "CUSTOMERS" },
+    { title: "This Month Registered", data: 0, label: "CUSTOMERS" },
+    { title: "With Points Activity", data: 0, label: "CUSTOMERS" },
+    { title: "Without Activity", data: 0, label: "CUSTOMERS" },
+  ];
+
   const graphDatasets = data?.userActivity ? [
     {
-      name: 'User Activity',
+      name: 'New Signups',
       color: '#5D47C1',
-      data: data.userActivity
-    }
+      data: data.userActivity,
+    },
   ] : [
     {
-      name: 'User Activity',
+      name: 'New Signups',
       color: '#5D47C1',
-      data: []
-    }
+      data: [],
+    },
   ];
 
-  // Points graph data from API
   const graphPointsDatasets = data?.pointsData ? [
     {
       name: 'Points Redeemed',
       color: '#5D47C1',
-      data: data.pointsData.map(item => ({ name: item.name, value: item.pointsRedeemed }))
+      data: data.pointsData.map(item => ({ name: item.name, value: item.pointsRedeemed })),
     },
     {
       name: 'Points Issued',
       color: '#EF7013',
-      data: data.pointsData.map(item => ({ name: item.name, value: item.pointsIssued }))
-    }
+      data: data.pointsData.map(item => ({ name: item.name, value: item.pointsIssued })),
+    },
   ] : [
     {
       name: 'Points Redeemed',
       color: '#5D47C1',
-      data: []
+      data: [],
     },
     {
       name: 'Points Issued',
       color: '#EF7013',
-      data: []
-    }
-  ];
-  // Customer statistics from API
-  const customerStats = data?.customers ? [
-    { title: "Total Registered ", data: data.customers.totalRegistered, label: "CUSTOMERS" },
-    { title: `${data.customers.month } Registered`, data: data.customers.monthlyRegistered, label: "CUSTOMERS" },
-    { title: "Total Active ", data: data.customers.totalActive, label: "CUSTOMERS" },
-    { title: "Inactive ", data: data.customers.totalInactive, label: "CUSTOMERS" },
-  ] : [
-    { title: "Total Registered ", data: 0, label: "CUSTOMERS" },
-    { title: "May Registered ", data: 0, label: "CUSTOMERS" },
-    { title: "Total Active ", data: 0, label: "CUSTOMERS" },
-    { title: "Inactive ", data: 0, label: "CUSTOMERS" },
+      data: [],
+    },
   ];
 
-  // Loading state
+  const userActivityAxis = useMemo(
+    () => buildAxisConfig(data?.userActivity?.map((item) => item.value) || []),
+    [data?.userActivity]
+  );
+
+  const pointsAxis = useMemo(() => {
+    const values = (data?.pointsData || []).flatMap((item) => [
+      item.pointsIssued,
+      item.pointsRedeemed,
+    ]);
+    return buildAxisConfig(values);
+  }, [data?.pointsData]);
+
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
@@ -100,7 +126,6 @@ export default function Dashboard() {
     );
   }
 
-  // Error state
   if (error) {
     return (
       <div className="flex items-center justify-center min-h-screen">
@@ -129,30 +154,48 @@ export default function Dashboard() {
       <BreadCrumbs 
         icon={<RestaurantsIcon />} 
         title="RESTAURANTS" 
-        stats={restaurantStats} 
+        stats={restaurantStats}
+        selectedMonth={selectedMonth}
+        onMonthChange={setSelectedMonth}
+        onRefresh={refreshData}
+        refreshing={refreshing}
       />
       <BreadCrumbs 
         icon={<CustomersIcon />} 
         title="CUSTOMERS" 
-        stats={customerStats} 
+        stats={customerStats}
+        selectedMonth={selectedMonth}
+        onMonthChange={setSelectedMonth}
+        onRefresh={refreshData}
+        refreshing={refreshing}
       />
     </div>
     <div className="flex p-8" style={{ gap: '10px', padding: ' 10px 40px ' }}>
         <Graph 
-          title="USER ACTIVITY"
+          title="NEW SIGNUPS"
           datasets={graphDatasets}
           xAxisKey="name"
-          yAxisFormatter={(tick) => `${tick}k`}
-          yAxisDomain={[0, 20]}
-          yAxisTicks={[0, 5, 10, 15, 20]}
+          yAxisFormatter={userActivityAxis.yAxisFormatter}
+          yAxisDomain={userActivityAxis.yAxisDomain}
+          yAxisTicks={userActivityAxis.yAxisTicks}
+          selectedMonth={selectedMonth}
+          onMonthChange={setSelectedMonth}
+          onRefresh={refreshData}
+          refreshing={refreshing}
         />
      <div className="w-[40%] flex">
-      <LeaderBoard title="CUSTOMER LEADERBOARD">
+      <LeaderBoard
+        title="CUSTOMER LEADERBOARD"
+        selectedMonth={selectedMonth}
+        onMonthChange={setSelectedMonth}
+        onRefresh={refreshData}
+        refreshing={refreshing}
+      >
         {data?.customerLeaderboard && data.customerLeaderboard.length > 0 ? (
-          data.customerLeaderboard.map((customer, index) => (
+          data.customerLeaderboard.map((customer) => (
             <div key={customer.id} className="flex items-center justify-between p-2">
               <span className="font-medium">{customer.rank}. {customer.name}</span>
-              <span className="text-sm text-gray-600">{customer.totalPoints} pts</span>
+              <span className="text-sm text-gray-600">{customer.totalPoints.toLocaleString()} pts</span>
             </div>
           ))
         ) : (
@@ -164,13 +207,19 @@ export default function Dashboard() {
     <div className="flex p-8" style={{ gap: '10px', padding: ' 10px 40px ' }}>
       
      <div className="w-[40%] flex">
-      <LeaderBoard title="RESTAURANT LEADERBOARD"
-      colors = {{ background: '#F9F1EC', border: '#D7DDFF' }}>
+      <LeaderBoard
+        title="RESTAURANT LEADERBOARD"
+        colors = {{ background: '#F9F1EC', border: '#D7DDFF' }}
+        selectedMonth={selectedMonth}
+        onMonthChange={setSelectedMonth}
+        onRefresh={refreshData}
+        refreshing={refreshing}
+      >
         {data?.restaurantLeaderboard && data.restaurantLeaderboard.length > 0 ? (
-          data.restaurantLeaderboard.map((restaurant, index) => (
+          data.restaurantLeaderboard.map((restaurant) => (
             <div key={restaurant.id} className="flex items-center justify-between p-2">
               <span className="font-medium">{restaurant.rank}. {restaurant.name}</span>
-              <span className="text-sm text-gray-600">{restaurant.totalPoints} pts</span>
+              <span className="text-sm text-gray-600">{restaurant.totalPoints.toLocaleString()} pts</span>
             </div>
           ))
         ) : (
@@ -182,13 +231,15 @@ export default function Dashboard() {
         title="POINTS GRAPH"
         datasets={graphPointsDatasets}
         xAxisKey="name"
-        yAxisFormatter={(tick) => `${tick} M`}
-        yAxisDomain={[0, 20]}
-        yAxisTicks={[0, 5, 10, 15, 20]}
+        yAxisFormatter={pointsAxis.yAxisFormatter}
+        yAxisDomain={pointsAxis.yAxisDomain}
+        yAxisTicks={pointsAxis.yAxisTicks}
+        selectedMonth={selectedMonth}
+        onMonthChange={setSelectedMonth}
+        onRefresh={refreshData}
+        refreshing={refreshing}
       />
     </div>
-      
-     
    </div>
   );
 }

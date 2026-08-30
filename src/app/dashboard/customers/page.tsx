@@ -7,6 +7,7 @@ import Modal from '@/components/Modal';
 import ModalCard, { DetailRow } from '@/components/ModalCard';
 import ModalBreadCrumb from "@/components/ModalBreadCrumb";
 import { Avatar, LoadingOverlay } from "@mantine/core";
+import { formatDisplayDate, formatDisplayDateTime } from '@/utils/date';
 
 const Customers = () => {
     const { setTitle } = useTitle();
@@ -21,6 +22,13 @@ const Customers = () => {
     useEffect(() => {
         setTitle("Customers");
     }, [setTitle]);
+
+    useEffect(() => {
+        const limit = activeAnalyticsKey === 'top' ? 100 : resultsPerPage;
+        const sort = activeAnalyticsKey === 'top' ? 'top' : 'recent';
+        setCurrentPage(1);
+        fetchCustomers(1, limit, sort);
+    }, [activeAnalyticsKey]);
 
     const handleUserSelect = async (row: Record<string, any>) => {
         setSelectedUser(row);
@@ -46,19 +54,18 @@ const Customers = () => {
 
     const tableTitle = analytics.find((item) => item.key === activeAnalyticsKey)?.label;
     
-    // Transform API data to table format
-    const allTableData = data ? data.customers.map((customer, index) => ({
-        'S/N': String(index + 1).padStart(2, '0'),
+    const pageOffset = ((data?.pagination.currentPage || currentPage) - 1) * (data?.pagination.itemsPerPage || resultsPerPage);
+
+    const tableData = data ? data.customers.map((customer, index) => ({
+        'S/N': String(pageOffset + index + 1).padStart(2, '0'),
         'CUSTOMER NAME': customer.name,
         'EMAIL ADDRESS': customer.email,
         'PHONE NUMBER': customer.phone,
-        'DATE JOINED': new Date(customer.date_created).toLocaleDateString(),
+        'DATE JOINED': formatDisplayDate(customer.date_created),
         'POINTS EARNED': customer.total_points_earned.toLocaleString(),
         'RESTAURANTS VISITED': customer.total_restaurants_visited.toString(),
         'CUSTOMER ID': customer.id.toString(),
     })) : [];
-
-    const tableData = allTableData.slice((currentPage - 1) * resultsPerPage, currentPage * resultsPerPage);
 
     const restaurantHeaders = ['S/N', 'RESTAURANT', 'POINTS', 'TYPE', 'DATE & TIME', ];
 
@@ -151,7 +158,7 @@ const Customers = () => {
                                 'RESTAURANT': transaction.restaurant_name,
                                 'POINTS': transaction.points.toLocaleString(),
                                 'TYPE': transaction.point_type,
-                                'DATE & TIME': new Date(transaction.date_used).toLocaleString(),
+                                'DATE & TIME': formatDisplayDateTime(transaction.date_used),
                             }))}
                             renderCell={renderCell}
                             activeAnalyticsKey={activeAnalyticsKey}
@@ -222,18 +229,24 @@ const Customers = () => {
                 data={tableData}
                 renderCell={renderCell}
                 activeAnalyticsKey={activeAnalyticsKey}
-                onAnalyticsItemClick={setActiveAnalyticsKey}
-                pagination={{
-                    small: false,
-                    currentPage: data?.pagination.currentPage || currentPage,
-                    totalPages: data?.pagination.totalPages || 1,
-                    totalResults: data?.pagination.totalItems || 0,
-                    resultsPerPage: data?.pagination.itemsPerPage || resultsPerPage,
-                    onPageChange: async (page: number) => {
-                        setCurrentPage(page);
-                        await fetchCustomers(page, resultsPerPage);
-                    },
+                onAnalyticsItemClick={(key) => {
+                    setActiveAnalyticsKey(key);
                 }}
+                pagination={
+                    activeAnalyticsKey === 'top'
+                        ? undefined
+                        : {
+                            small: false,
+                            currentPage: data?.pagination.currentPage || currentPage,
+                            totalPages: data?.pagination.totalPages || 1,
+                            totalResults: data?.pagination.totalItems || 0,
+                            resultsPerPage: data?.pagination.itemsPerPage || resultsPerPage,
+                            onPageChange: async (page: number) => {
+                                setCurrentPage(page);
+                                await fetchCustomers(page, resultsPerPage, 'recent');
+                            },
+                        }
+                }
             />
         </div>
     );
