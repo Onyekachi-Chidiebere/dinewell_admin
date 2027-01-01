@@ -95,8 +95,8 @@ export const useRestaurants = (): UseRestaurantsReturn => {
   const [statusFilter, setStatusFilter] = useState('all');
   const { getAccessToken } = useAuth();
 
-  const authHeaders = useCallback(() => {
-    const token = getAccessToken();
+  const authHeaders = useCallback(async () => {
+    const token = await getAccessToken();
     return {
       'Content-Type': 'application/json',
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -119,7 +119,7 @@ export const useRestaurants = (): UseRestaurantsReturn => {
     try {
       const response = await axios.get(`${API_BASE_URL}/admin/restaurants`, {
         params: { page, limit, status },
-        headers: authHeaders(),
+        headers: await authHeaders(),
       });
 
       setData(response.data);
@@ -143,7 +143,7 @@ export const useRestaurants = (): UseRestaurantsReturn => {
 
     try {
       const response = await axios.get(`${API_BASE_URL}/merchant/restaurants/${restaurantId}`, {
-        headers: authHeaders(),
+        headers: await authHeaders(),
       });
 
       return response.data;
@@ -168,7 +168,7 @@ export const useRestaurants = (): UseRestaurantsReturn => {
       const response = await axios.patch(
         `${API_BASE_URL}/admin/restaurants/${restaurantId}/approve`,
         {},
-        { headers: authHeaders() }
+        { headers: await authHeaders() }
       );
       showSuccess(response.data?.message || 'Restaurant approved');
       await fetchRestaurants(
@@ -197,7 +197,7 @@ export const useRestaurants = (): UseRestaurantsReturn => {
       const response = await axios.patch(
         `${API_BASE_URL}/admin/restaurants/${restaurantId}/disable`,
         {},
-        { headers: authHeaders() }
+        { headers: await authHeaders() }
       );
       showSuccess(response.data?.message || 'Restaurant disabled');
       await fetchRestaurants(

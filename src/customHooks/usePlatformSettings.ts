@@ -29,8 +29,8 @@ export const usePlatformSettings = (): UsePlatformSettingsReturn => {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const authHeaders = useCallback(() => {
-    const token = getAccessToken();
+  const authHeaders = useCallback(async () => {
+    const token = await getAccessToken();
     return {
       'Content-Type': 'application/json',
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -48,7 +48,7 @@ export const usePlatformSettings = (): UsePlatformSettingsReturn => {
     setError(null);
     try {
       const response = await axios.get(`${API_BASE_URL}/admin/settings/platform`, {
-        headers: authHeaders(),
+        headers: await authHeaders(),
       });
       setSettings(response.data.data);
     } catch (err: any) {
@@ -71,7 +71,7 @@ export const usePlatformSettings = (): UsePlatformSettingsReturn => {
       const response = await axios.put(
         `${API_BASE_URL}/admin/settings/platform`,
         updates,
-        { headers: authHeaders() }
+        { headers: await authHeaders() }
       );
       setSettings(response.data.data);
       showSuccess(response.data.message || 'Settings saved');

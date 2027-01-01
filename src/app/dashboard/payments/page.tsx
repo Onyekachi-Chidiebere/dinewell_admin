@@ -10,7 +10,7 @@ import ModalCard, { DetailRow } from "@/components/ModalCard";
 import { formatDisplayDate, formatDisplayDateTime } from "@/utils/date";
 
 const StatusBadge: React.FC<{ status: string }> = ({ status }) => {
-  const isFailed = status === "failed";
+  const color = status === "failed" ? "#B91C1C" : status === "pending" ? "#92400E" : "#047857";
   return (
     <span
       style={{
@@ -19,8 +19,8 @@ const StatusBadge: React.FC<{ status: string }> = ({ status }) => {
         gap: "6px",
         padding: "4px 8px",
         borderRadius: "12px",
-        backgroundColor: isFailed ? "rgba(239, 68, 68, 0.1)" : "rgba(16, 185, 129, 0.1)",
-        color: isFailed ? "#EF4444" : "#10B981",
+        backgroundColor: color + "18",
+        color,
         fontFamily: "var(--font-mulish)",
         fontSize: "12px",
         fontWeight: 700,
@@ -45,17 +45,12 @@ const PaymentsPage = () => {
     setTitle("Payments");
   }, [setTitle]);
 
-  const analytics = data
-    ? [
-        { key: "all", label: "All Charges", count: data.statistics.all },
-        { key: "completed", label: "Successful", count: data.statistics.completed },
-        { key: "failed", label: "Failed", count: data.statistics.failed },
-      ]
-    : [
-        { key: "all", label: "All Charges", count: 0 },
-        { key: "completed", label: "Successful", count: 0 },
-        { key: "failed", label: "Failed", count: 0 },
-      ];
+  const analytics = [
+    { key: "all", label: "All Charges", count: data?.statistics.all ?? 0 },
+    { key: "completed", label: "Successful", count: data?.statistics.completed ?? 0 },
+    { key: "pending", label: "Pending", count: data?.statistics.pending ?? 0 },
+    { key: "failed", label: "Failed", count: data?.statistics.failed ?? 0 },
+  ];
 
   const tableTitle = analytics.find((item) => item.key === activeFilter)?.label;
   const headers = [
@@ -193,7 +188,7 @@ const PaymentsPage = () => {
         onClose={() => setIsModalOpen(false)}
         data={{
           title: selected?.RESTAURANT || "Payment",
-          status: selected?.STATUS === "failed" ? "SUSPENDED" : "ACTIVE",
+          status: selected?.STATUS === "completed" ? "ACTIVE" : selected?.STATUS === "failed" ? "SUSPENDED" : "PENDING",
           tabs,
         }}
       />

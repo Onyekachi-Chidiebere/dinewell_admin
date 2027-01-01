@@ -76,7 +76,7 @@ export const useDashboard = (): UseDashboardReturn => {
       throw new Error('API URL not configured');
     }
 
-    const token = getAccessToken();
+    const token = await getAccessToken();
     if (!token) {
       throw new Error('No access token available');
     }

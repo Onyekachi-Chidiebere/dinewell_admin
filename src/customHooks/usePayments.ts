@@ -24,6 +24,7 @@ export interface PaymentStatistics {
   all: number;
   completed: number;
   failed: number;
+  pending: number;
   totalCollected: number;
 }
 
@@ -51,8 +52,8 @@ export const usePayments = (): UsePaymentsReturn => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const authHeaders = useCallback(() => {
-    const token = getAccessToken();
+  const authHeaders = useCallback(async () => {
+    const token = await getAccessToken();
     return {
       'Content-Type': 'application/json',
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -74,7 +75,7 @@ export const usePayments = (): UsePaymentsReturn => {
     try {
       const response = await axios.get(`${API_BASE_URL}/admin/payments`, {
         params: { page, limit, status },
-        headers: authHeaders(),
+        headers: await authHeaders(),
       });
       setData(response.data);
     } catch (err: any) {

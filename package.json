@@ -7,6 +7,7 @@
     "deploy": "railway variables set $(cat .env.production | xargs) && railway up",
     "build": "next build",
     "start": "next start",
+    "test": "node --test test/*.test.cjs",
     "lint": "next lint"
   },
   "dependencies": {

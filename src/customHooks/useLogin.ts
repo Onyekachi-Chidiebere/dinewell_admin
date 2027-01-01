@@ -50,7 +50,6 @@ export const useLogin = (): UseLoginReturn => {
     setLoading(true);
 
     try {
-      console.log({api:process.env.NEXT_PUBLIC_API_URL})
       const response = await axios.post<LoginResponse>(
         `${process.env.NEXT_PUBLIC_API_URL}/admin/login`,
         {
@@ -75,7 +74,6 @@ export const useLogin = (): UseLoginReturn => {
       // Navigate to dashboard
       router.push('/dashboard');
     } catch (err: any) {
-      console.error('Login error:', err);
       
       if (err.response?.data?.error) {
         showError(err.response.data.error);

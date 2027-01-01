@@ -1,4 +1,5 @@
 "use client";
+import { useAuth } from "@/context/AuthContext";
 import { useTitle } from "@/context/TitleContext";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -18,6 +19,7 @@ const menuItems: MenuItem[] = [
 ];
 
 const SettingsLayout = ({ children }: { children: React.ReactNode }) => {
+    const { logout } = useAuth();
     const { setTitle } = useTitle();
     const router = useRouter();
     const pathname = usePathname();
@@ -34,7 +36,7 @@ const SettingsLayout = ({ children }: { children: React.ReactNode }) => {
 
     const handleNavigation = (key: string) => {
         if (key === 'logout') {
-            // Handle logout logic here
+            logout();
             return;
         }
         if (key === 'settings') {

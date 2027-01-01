@@ -81,8 +81,8 @@ export const useCustomers = (): UseCustomersReturn => {
   const [activeSort, setActiveSort] = useState('recent');
   const { getAccessToken } = useAuth();
 
-  const authHeaders = useCallback(() => {
-    const token = getAccessToken();
+  const authHeaders = useCallback(async () => {
+    const token = await getAccessToken();
     return {
       'Content-Type': 'application/json',
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -106,7 +106,7 @@ export const useCustomers = (): UseCustomersReturn => {
     try {
       const response = await axios.get(`${API_BASE_URL}/client/customers`, {
         params: { page, limit, sort },
-        headers: authHeaders(),
+        headers: await authHeaders(),
       });
 
       setData(response.data);
@@ -131,7 +131,7 @@ export const useCustomers = (): UseCustomersReturn => {
     try {
       const response = await axios.get(`${API_BASE_URL}/client/customers/${customerId}`, {
         params: { page, limit },
-        headers: authHeaders(),
+        headers: await authHeaders(),
       });
 
       return response.data;

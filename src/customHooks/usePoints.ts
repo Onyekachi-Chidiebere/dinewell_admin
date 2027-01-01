@@ -49,8 +49,8 @@ export const usePoints = (): UsePointsReturn => {
   const [activeFilter, setActiveFilter] = useState('all');
   const { getAccessToken } = useAuth();
 
-  const authHeaders = useCallback(() => {
-    const token = getAccessToken();
+  const authHeaders = useCallback(async () => {
+    const token = await getAccessToken();
     return {
       'Content-Type': 'application/json',
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -70,7 +70,7 @@ export const usePoints = (): UsePointsReturn => {
     try {
       const response = await axios.get(`${API_BASE_URL}/points/admin/list`, {
         params: { page, limit, type },
-        headers: authHeaders(),
+        headers: await authHeaders(),
       });
 
       setData(response.data);

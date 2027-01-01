@@ -30,16 +30,11 @@ const Profile = () => {
     const loadProfile = async () => {
       if (authLoading) return;
 
-      const token = getAccessToken();
-      if (!token) {
-        setError("Not authenticated");
-        setLoading(false);
-        return;
-      }
-
       setLoading(true);
       setError(null);
       try {
+        const token = await getAccessToken();
+        if (!token) throw new Error('Not authenticated');
         const admin = await getAdminProfile(token);
         setProfile(admin);
       } catch (err: any) {
